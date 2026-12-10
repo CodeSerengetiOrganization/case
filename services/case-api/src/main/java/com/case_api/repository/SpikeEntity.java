@@ -35,6 +35,9 @@ public class SpikeEntity {
 	@Column(name = "failed_test_items_abnormal", nullable = false)
 	private boolean failedTestItemsAbnormal;
 
+	@Column(name = "status", nullable = false, length = 16)
+	private SpikeStatus status;
+
 	@Column(name = "created_at", nullable = false)
 	private Instant createdAt;
 
@@ -84,6 +87,14 @@ public class SpikeEntity {
 
 	public void setFailedTestItemsAbnormal(boolean failedTestItemsAbnormal) {
 		this.failedTestItemsAbnormal = failedTestItemsAbnormal;
+	}
+
+	public SpikeStatus getStatus() {
+		return status;
+	}
+
+	public void setStatus(SpikeStatus status) {
+		this.status = status;
 	}
 
 	public Instant getCreatedAt() {

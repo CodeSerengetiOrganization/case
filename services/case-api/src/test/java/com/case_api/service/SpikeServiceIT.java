@@ -9,6 +9,7 @@ import com.case_api.controller.SpikeResponse;
 import com.case_api.repository.SpikeFailedResultRepository;
 import com.case_api.repository.SpikeProductLockRepository;
 import com.case_api.repository.SpikeRepository;
+import com.case_api.solvedcase.SolvedCaseRepository;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +19,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -67,9 +69,14 @@ class SpikeServiceIT {
 	@Autowired
 	private SpikeProductLockRepository spikeProductLockRepository;
 
+	@Autowired
+	private SolvedCaseRepository solvedCaseRepository;
+
+	@BeforeEach
 	@AfterEach
 	void cleanup() {
 		spikeFailedResultRepository.deleteAll();
+		solvedCaseRepository.deleteAll();
 		spikeRepository.deleteAll();
 		spikeProductLockRepository.deleteAll();
 	}

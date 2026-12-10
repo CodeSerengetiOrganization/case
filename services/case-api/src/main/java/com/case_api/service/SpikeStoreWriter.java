@@ -7,6 +7,7 @@ import com.case_api.repository.SpikeFailedResultEntity;
 import com.case_api.repository.SpikeFailedResultRepository;
 import com.case_api.repository.SpikeProductLockRepository;
 import com.case_api.repository.SpikeRepository;
+import com.case_api.repository.SpikeStatus;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -126,6 +127,7 @@ public class SpikeStoreWriter {
 		spike.setWorkingOrders(search.workingOrders());
 		spike.setDescription(description);
 		spike.setFailedTestItemsAbnormal(anyAbnormal);
+		spike.setStatus(SpikeStatus.OPEN);
 		spike.setCreatedAt(Instant.now());
 		SpikeEntity saved = spikeRepository.save(spike);
 
