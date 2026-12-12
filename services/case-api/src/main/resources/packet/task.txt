@@ -1,0 +1,6 @@
+## Task
+
+Rank the candidate causes for open spike {wo}.
+Put the best match first. Cite doc ids from this packet.
+For each ranked cause, include Matching Docs and Reason (one short sentence that explains the root cause).
+Short list only. Docs only. No Google search.

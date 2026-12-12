@@ -1,0 +1,157 @@
+You are a plant helper for C.A.S.E. Use only this packet. Do not invent causes. If evidence is weak, put unknown in the list.
+
+## Open spike (status=open — no solved conclusion on this day)
+
+- WO: WO-BCM-20261124
+- Product: BCM / GM-BCM-01
+- Spike created_at: 2026-11-24 17:05:00
+- Description: 90 failed EOL test results: switch-open, switch-close
+- Stations in fails: BCM-EOL-1, BCM-EOL-2, BCM-EOL-3
+- Fixtures include: BCM-EOL-FIX-1, BCM-EOL-FIX-2, BCM-EOL-FIX-3
+- Phenomena mix: switch-open, switch-close
+- No solved_case row with fixed_at = 2026-11-24
+
+## Work Center humidity (AEL-02) on 2026-11-24 (copied from V5 06-01 clock)
+
+- 06:00 RH=48
+- 08:00 RH=54
+- 10:00 RH=82
+- 12:00 RH=78
+- 14:00 RH=62
+- 16:00 RH=50
+- 18:00 RH=49
+
+## Candidate causes (rank these; do not add new names)
+
+1) probe / pin icing
+2) pin head rusting
+3) relay life / replace relay board
+4) unknown
+
+## Lookup — fixed solved_case cites
+
+Doc SC-0601-1:
+- fixed_at: 2026-06-01
+- rack/fixture: BCM-EOL-RACK-1 / BCM-EOL-FIX-1
+- phenomena: switch-open
+- root_cause: probe / pin icing
+- fixed_measures: Replace the fixture probe
+
+Doc SC-0601-2:
+- fixed_at: 2026-06-01
+- rack/fixture: BCM-EOL-RACK-2 / BCM-EOL-FIX-2
+- phenomena: switch-close
+- root_cause: probe / pin icing
+- fixed_measures: Replace the fixture probe
+
+Doc SC-0601-3:
+- fixed_at: 2026-06-01
+- rack/fixture: BCM-EOL-RACK-3 / BCM-EOL-FIX-3
+- phenomena: switch-open
+- root_cause: probe / pin icing
+- fixed_measures: Clean up the probe head
+
+Doc SC-0601-4:
+- fixed_at: 2026-06-01
+- rack/fixture: BCM-EOL-RACK-1 / BCM-EOL-FIX-1
+- phenomena: switch-close
+- root_cause: probe / pin icing
+- fixed_measures: Clean up the probe head
+
+Doc SC-0611-1:
+- fixed_at: 2026-06-11
+- rack/fixture: BCM-EOL-RACK-1 / BCM-EOL-FIX-1
+- phenomena: switch-open
+- root_cause: probe / pin icing
+- fixed_measures: Replace the fixture probe
+
+Doc SC-0611-2:
+- fixed_at: 2026-06-11
+- rack/fixture: BCM-EOL-RACK-2 / BCM-EOL-FIX-2
+- phenomena: switch-close
+- root_cause: probe / pin icing
+- fixed_measures: Replace the fixture probe
+
+Doc SC-0611-3:
+- fixed_at: 2026-06-11
+- rack/fixture: BCM-EOL-RACK-3 / BCM-EOL-FIX-3
+- phenomena: switch-open
+- root_cause: probe / pin icing
+- fixed_measures: Clean up the probe head
+
+Doc SC-0611-4:
+- fixed_at: 2026-06-11
+- rack/fixture: BCM-EOL-RACK-1 / BCM-EOL-FIX-1
+- phenomena: switch-close
+- root_cause: probe / pin icing
+- fixed_measures: Clean up the probe head
+
+Doc SC-0605:
+- fixed_at: 2026-06-05
+- station/rack/fixture: BCM-EOL-4 / BCM-EOL-RACK-4 / BCM-EOL-FIX-4
+- phenomena: switch-tilt
+- root_cause: pin head rusting
+- fixed_measures: Replace the probe
+
+Doc SC-0621-1:
+- fixed_at: 2026-06-21
+- rack/fixture: BCM-EOL-RACK-1 / BCM-EOL-FIX-1
+- phenomena: switch-open
+- root_cause: probe / pin icing
+- fixed_measures: Replace the fixture probe
+
+Doc SC-0621-2:
+- fixed_at: 2026-06-21
+- rack/fixture: BCM-EOL-RACK-2 / BCM-EOL-FIX-2
+- phenomena: switch-close
+- root_cause: probe / pin icing
+- fixed_measures: Replace the fixture probe
+
+Doc SC-0621-3:
+- fixed_at: 2026-06-21
+- rack/fixture: BCM-EOL-RACK-3 / BCM-EOL-FIX-3
+- phenomena: switch-open
+- root_cause: probe / pin icing
+- fixed_measures: Clean up the probe head
+
+Doc SC-0621-4:
+- fixed_at: 2026-06-21
+- rack/fixture: BCM-EOL-RACK-1 / BCM-EOL-FIX-1
+- phenomena: switch-close
+- root_cause: probe / pin icing
+- fixed_measures: Clean up the probe head
+
+Doc SC-0629-1:
+- fixed_at: 2026-06-29
+- rack/fixture: BCM-EOL-RACK-1 / BCM-EOL-FIX-1
+- phenomena: switch-open
+- root_cause: probe / pin icing
+- fixed_measures: Replace the fixture probe
+
+Doc SC-0629-2:
+- fixed_at: 2026-06-29
+- rack/fixture: BCM-EOL-RACK-2 / BCM-EOL-FIX-2
+- phenomena: switch-close
+- root_cause: probe / pin icing
+- fixed_measures: Replace the fixture probe
+
+Doc SC-0629-3:
+- fixed_at: 2026-06-29
+- rack/fixture: BCM-EOL-RACK-3 / BCM-EOL-FIX-3
+- phenomena: switch-open
+- root_cause: probe / pin icing
+- fixed_measures: Clean up the probe head
+
+Doc SC-0629-4:
+- fixed_at: 2026-06-29
+- rack/fixture: BCM-EOL-RACK-1 / BCM-EOL-FIX-1
+- phenomena: switch-close
+- root_cause: probe / pin icing
+- fixed_measures: Clean up the probe head
+
+## Task
+
+Rank the candidate causes for open spike WO-BCM-20261124.
+Put the best match first. Cite doc ids from this packet.
+For each ranked cause, include Matching Docs and Reason (one short sentence that explains the root cause).
+Short list only. Docs only. No Google search.
