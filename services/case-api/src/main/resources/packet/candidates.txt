@@ -1,0 +1,6 @@
+## Candidate causes (rank these; do not add new names)
+
+1) probe / pin icing
+2) pin head rusting
+3) relay life / replace relay board
+4) unknown
