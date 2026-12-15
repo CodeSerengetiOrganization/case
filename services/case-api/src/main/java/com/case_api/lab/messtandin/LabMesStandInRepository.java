@@ -4,6 +4,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
@@ -48,5 +49,23 @@ public class LabMesStandInRepository {
 				humiditySensorId,
 				Timestamp.from(fromInclusive),
 				Timestamp.from(toExclusive));
+	}
+
+	/**
+	 * Work Center id for one humidity sensor. Empty when the sensor row is missing.
+	 */
+	public Optional<String> findWorkCenterIdBySensorId(int humiditySensorId) {
+		List<String> rows = jdbc.query(
+				"""
+				SELECT work_center_id
+				FROM humidity_sensor
+				WHERE id = ?
+				""",
+				(rs, rowNum) -> rs.getString("work_center_id"),
+				humiditySensorId);
+		if (rows.isEmpty()) {
+			return Optional.empty();
+		}
+		return Optional.ofNullable(rows.getFirst());
 	}
 }
