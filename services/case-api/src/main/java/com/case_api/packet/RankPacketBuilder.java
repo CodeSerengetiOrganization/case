@@ -80,13 +80,13 @@ public class RankPacketBuilder {
 			throw new IllegalArgumentException("spikeId is required");
 		}
 		SpikeEntity spike = spikeRepository.findById(spikeId)
-				.orElseThrow(() -> new IllegalArgumentException("spike not found: " + spikeId));
+				.orElseThrow(() -> new SpikeNotFoundException(spikeId));
 		if (spike.getStatus() != SpikeStatus.OPEN) {
-			throw new IllegalArgumentException("spike is not open: " + spikeId);
+			throw new SpikeNotOpenException(spikeId);
 		}
 		List<SpikeFailedResultEntity> fails = spikeFailedResultRepository.findBySpikeId(spikeId);
 		if (fails == null || fails.isEmpty()) {
-			throw new IllegalArgumentException("spike has no failed results: " + spikeId);
+			throw new NoFailedManufacturingResult(spikeId);
 		}
 		String wo = firstWo(spike.getWorkingOrders());
 
@@ -94,15 +94,14 @@ public class RankPacketBuilder {
 		int humiditySensorId = LabMesStandInReader.LAB_HUMIDITY_SENSOR_ID;
 		String workCenterId = labMesStandInReader.findWorkCenterId(humiditySensorId)
 				.filter(id -> id != null && !id.isBlank())
-				.orElseThrow(() -> new IllegalArgumentException(
-						"humidity_sensor work_center_id missing for sensor id " + humiditySensorId));
+				.orElseThrow(() -> new HumidityWorkCenterMissingException(humiditySensorId));
 		List<LabHumidityReading> humidity = labMesStandInReader.findHumidity(
 				humiditySensorId,
 				window.fromInclusive(),
 				window.toExclusive());
 
 		List<SolvedCaseEntity> cites = loadCitesByProductCode(spike.getProductCode());
-		boolean usableCites = !cites.isEmpty();
+		boolean usableSolvedCaseCites = !cites.isEmpty();
 
 		String packet = preamble.trim()
 				+ "\n\n"
@@ -115,7 +114,7 @@ public class RankPacketBuilder {
 				+ formatCites(cites)
 				+ "\n"
 				+ formatTask(wo);
-		return new RankPacketBuildResult(packet, usableCites);
+		return new RankPacketBuildResult(packet, usableSolvedCaseCites);
 	}
 
 	/**
@@ -123,7 +122,7 @@ public class RankPacketBuilder {
 	 */
 	List<SolvedCaseEntity> loadCitesByProductCode(String productCode) {
 		if (productCode == null || productCode.isBlank()) {
-			throw new IllegalArgumentException("spike product_code is blank");
+			throw new SpikeProductCodeBlankException();
 		}
 		List<SolvedCaseEntity> rows = new ArrayList<>(solvedCaseRepository.findByFilters(
 				null, null, null, productCode, null, null, null, null));
@@ -249,11 +248,11 @@ public class RankPacketBuilder {
 
 	static String firstWo(List<String> workingOrders) {
 		if (workingOrders == null || workingOrders.isEmpty()) {
-			throw new IllegalArgumentException("working_orders is empty");
+			throw new SpikeWorkingOrdersEmptyException();
 		}
 		String wo = workingOrders.getFirst();
 		if (wo == null || wo.isBlank()) {
-			throw new IllegalArgumentException("working_orders is empty");
+			throw new SpikeWorkingOrdersEmptyException();
 		}
 		return wo;
 	}

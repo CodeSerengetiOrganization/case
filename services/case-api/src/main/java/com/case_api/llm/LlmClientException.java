@@ -1,0 +1,15 @@
+package com.case_api.llm;
+
+/**
+ * Model call failed. Subtypes name timeout, missing key, and MAX_TOKENS.
+ */
+public class LlmClientException extends RuntimeException {
+
+	public LlmClientException(String message) {
+		super(message);
+	}
+
+	public LlmClientException(String message, Throwable cause) {
+		super(message, cause);
+	}
+}

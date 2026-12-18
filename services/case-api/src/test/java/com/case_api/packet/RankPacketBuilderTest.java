@@ -115,7 +115,7 @@ class RankPacketBuilderTest {
 
 		RankPacketBuildResult result = packetBuilder.build(42L);
 
-		assertTrue(result.usableCites());
+		assertTrue(result.usableSolvedCaseCites());
 		String packet = result.packet();
 		assertTrue(packet.startsWith("You are a plant helper for C.A.S.E."));
 		assertTrue(packet.contains("## Open spike (status=open — no solved conclusion on this day)"));
@@ -276,9 +276,9 @@ class RankPacketBuilderTest {
 		assertFalse(packet.contains("Doc SC-"));
 	}
 
-	/** Empty cites → lookup heading only; usableCites false. */
+	/** Empty cites → lookup heading only; usableSolvedCaseCites false. */
 	@Test
-	void build_whenNoCiteRows_usableCitesFalseAndLookupHeadingOnly() {
+	void build_whenNoCiteRows_usableSolvedCaseCitesFalseAndLookupHeadingOnly() {
 		SpikeEntity spike = openSpike(50L, "BCM", "GM-BCM-01", List.of("WO-BCM-20261124"), "desc",
 				LocalDateTime.of(2026, 11, 24, 17, 5, 0));
 		when(spikeRepository.findById(50L)).thenReturn(Optional.of(spike));
@@ -296,7 +296,7 @@ class RankPacketBuilderTest {
 
 		RankPacketBuildResult result = packetBuilder.build(50L);
 
-		assertFalse(result.usableCites());
+		assertFalse(result.usableSolvedCaseCites());
 		assertTrue(result.packet().contains("- Racks include: \n"));
 		assertTrue(result.packet().contains("## Lookup — fixed solved_case cites"));
 		assertFalse(result.packet().contains("Doc "));
@@ -319,8 +319,8 @@ class RankPacketBuilderTest {
 		when(spikeRepository.findById(99L)).thenReturn(Optional.empty());
 
 		AtomicReference<RankPacketBuildResult> held = new AtomicReference<>();
-		IllegalArgumentException ex = assertThrows(
-				IllegalArgumentException.class,
+		SpikeNotFoundException ex = assertThrows(
+				SpikeNotFoundException.class,
 				() -> held.set(packetBuilder.build(99L)));
 		assertTrue(ex.getMessage().contains("spike not found"));
 		assertNull(held.get());
@@ -335,24 +335,24 @@ class RankPacketBuilderTest {
 		when(spikeRepository.findById(7L)).thenReturn(Optional.of(spike));
 
 		AtomicReference<RankPacketBuildResult> held = new AtomicReference<>();
-		IllegalArgumentException ex = assertThrows(
-				IllegalArgumentException.class,
+		SpikeNotOpenException ex = assertThrows(
+				SpikeNotOpenException.class,
 				() -> held.set(packetBuilder.build(7L)));
 		assertTrue(ex.getMessage().contains("not open"));
 		assertNull(held.get());
 	}
 
-	/** AC4: empty fails refuse; message names no failed results; no packet returned. */
+	/** Empty fails → NoFailedManufacturingResult (rank service maps to skipped). */
 	@Test
-	void build_whenFailsEmpty_throwsAndNamesNoFailedResults() {
+	void build_whenFailsEmpty_throwsNoFailedManufacturingResult() {
 		SpikeEntity spike = openSpike(8L, "BCM", "GM-BCM-01", List.of("WO-BCM-20261124"), "desc",
 				LocalDateTime.of(2026, 11, 24, 17, 5, 0));
 		when(spikeRepository.findById(8L)).thenReturn(Optional.of(spike));
 		when(spikeFailedResultRepository.findBySpikeId(8L)).thenReturn(List.of());
 
 		AtomicReference<RankPacketBuildResult> held = new AtomicReference<>();
-		IllegalArgumentException ex = assertThrows(
-				IllegalArgumentException.class,
+		NoFailedManufacturingResult ex = assertThrows(
+				NoFailedManufacturingResult.class,
 				() -> held.set(packetBuilder.build(8L)));
 		assertTrue(ex.getMessage().contains("no failed results"));
 		assertNull(held.get());
@@ -370,10 +370,52 @@ class RankPacketBuilderTest {
 						LocalDateTime.of(2026, 11, 24, 10, 0, 0).atZone(TORONTO).toInstant())));
 
 		AtomicReference<RankPacketBuildResult> held = new AtomicReference<>();
-		IllegalArgumentException ex = assertThrows(
-				IllegalArgumentException.class,
+		SpikeWorkingOrdersEmptyException ex = assertThrows(
+				SpikeWorkingOrdersEmptyException.class,
 				() -> held.set(packetBuilder.build(9L)));
 		assertTrue(ex.getMessage().contains("working_orders"));
+		assertNull(held.get());
+	}
+
+	/** AC9: blank product code refuses before cite gather; no packet returned. */
+	@Test
+	void build_whenProductCodeBlank_throwsSpikeProductCodeBlankException() {
+		SpikeEntity spike = openSpike(10L, "BCM", "  ", List.of("WO-BCM-20261124"), "desc",
+				LocalDateTime.of(2026, 11, 24, 17, 5, 0));
+		when(spikeRepository.findById(10L)).thenReturn(Optional.of(spike));
+		when(spikeFailedResultRepository.findBySpikeId(10L))
+				.thenReturn(List.of(fail(10L, 1L, "BCM-EOL-1", "BCM-EOL-RACK-1", "BCM-EOL-FIX-1",
+						Map.of("switch-open", "1"),
+						LocalDateTime.of(2026, 11, 24, 10, 0, 0).atZone(TORONTO).toInstant())));
+		when(labMesStandInReader.findWorkCenterId(LabMesStandInReader.LAB_HUMIDITY_SENSOR_ID))
+				.thenReturn(Optional.of("AEL-02"));
+		when(labMesStandInReader.findHumidity(anyInt(), any(Instant.class), any(Instant.class)))
+				.thenReturn(List.of());
+
+		AtomicReference<RankPacketBuildResult> held = new AtomicReference<>();
+		assertThrows(
+				SpikeProductCodeBlankException.class,
+				() -> held.set(packetBuilder.build(10L)));
+		assertNull(held.get());
+	}
+
+	/** AC10: humidity sensor without work_center_id refuses; no packet returned. */
+	@Test
+	void build_whenHumidityWorkCenterMissing_throwsHumidityWorkCenterMissingException() {
+		SpikeEntity spike = openSpike(11L, "BCM", "GM-BCM-01", List.of("WO-BCM-20261124"), "desc",
+				LocalDateTime.of(2026, 11, 24, 17, 5, 0));
+		when(spikeRepository.findById(11L)).thenReturn(Optional.of(spike));
+		when(spikeFailedResultRepository.findBySpikeId(11L))
+				.thenReturn(List.of(fail(11L, 1L, "BCM-EOL-1", "BCM-EOL-RACK-1", "BCM-EOL-FIX-1",
+						Map.of("switch-open", "1"),
+						LocalDateTime.of(2026, 11, 24, 10, 0, 0).atZone(TORONTO).toInstant())));
+		when(labMesStandInReader.findWorkCenterId(LabMesStandInReader.LAB_HUMIDITY_SENSOR_ID))
+				.thenReturn(Optional.empty());
+
+		AtomicReference<RankPacketBuildResult> held = new AtomicReference<>();
+		assertThrows(
+				HumidityWorkCenterMissingException.class,
+				() -> held.set(packetBuilder.build(11L)));
 		assertNull(held.get());
 	}
 
