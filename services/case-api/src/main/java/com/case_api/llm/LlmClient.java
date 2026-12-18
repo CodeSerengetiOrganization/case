@@ -9,8 +9,11 @@ public interface LlmClient {
 	/**
 	 * Send one packet string to the rented model. Return the model text.
 	 *
-	 * @throws IllegalStateException if the API key is missing or the reply has no text
-	 * @throws IllegalArgumentException if the packet is blank
+	 * @throws GeminiApiKeyMissingException if the API key is missing
+	 * @throws ModelTimeoutException if the model call times out
+	 * @throws ModelMaxTokensException if the reply stops at the output token limit
+	 * @throws LlmClientException if the model call fails for any other reason
+	 * @throws com.case_api.packet.BlankPacketException if the packet is blank
 	 */
 	String generate(String packet);
 }
