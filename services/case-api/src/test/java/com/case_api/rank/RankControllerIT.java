@@ -16,6 +16,8 @@ import com.case_api.repository.SpikeFailedResultEntity;
 import com.case_api.repository.SpikeFailedResultRepository;
 import com.case_api.repository.SpikeRepository;
 import com.case_api.repository.SpikeStatus;
+import com.case_api.solvedcase.SolvedCaseEntity;
+import com.case_api.solvedcase.SolvedCaseRepository;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -64,10 +66,13 @@ class RankControllerIT {
 	@Autowired
 	private SpikeFailedResultRepository spikeFailedResultRepository;
 
+	@Autowired
+	private SolvedCaseRepository solvedCaseRepository;
+
 	@MockitoBean
 	private LlmClient llmClient;
 
-	// Ranks an open spike that has usable solved_case cites and returns 200 with model_text.
+	// Ranks an open spike that has usable solved_case cites and returns 200 with checked model_text.
 	@Test
 	void ranksOpenSpike_withUsableSolvedCaseCites() throws Exception {
 		SpikeEntity open = spikeRepository.findByStatus(SpikeStatus.OPEN).stream()
@@ -75,13 +80,22 @@ class RankControllerIT {
 				.filter(s -> s.getWorkingOrders() != null && s.getWorkingOrders().contains("WO-BCM-20261124"))
 				.findFirst()
 				.orElseThrow(() -> new IllegalStateException("seed open icing spike missing"));
-		when(llmClient.generate(anyString())).thenReturn("1) probe / pin icing\n2) cold ambient");
+		Long packetDocId = solvedCaseRepository.findByFilters(
+						null, null, null, "GM-BCM-01", null, null, null, null)
+				.stream()
+				.map(SolvedCaseEntity::getId)
+				.findFirst()
+				.orElseThrow(() -> new IllegalStateException("seed solved_case cite missing"));
+		String modelReply = "1. **probe / pin icing**\n"
+				+ "   - **Matching Docs:** Doc " + packetDocId + "\n"
+				+ "   - **Reason:** Packet cites support icing.";
+		when(llmClient.generate(anyString())).thenReturn(modelReply);
 
 		mockMvc.perform(post("/apis/spikes/{id}/rankings", open.getId())
 						.contentType(MediaType.APPLICATION_JSON))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.status").value("ranked"))
-				.andExpect(jsonPath("$.model_text").value("1) probe / pin icing\n2) cold ambient"));
+				.andExpect(jsonPath("$.model_text").value(modelReply));
 
 		verify(llmClient, times(1)).generate(anyString());
 	}
