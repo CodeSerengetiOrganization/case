@@ -16,11 +16,14 @@ import com.case_api.repository.SpikeFailedResultEntity;
 import com.case_api.repository.SpikeFailedResultRepository;
 import com.case_api.repository.SpikeRepository;
 import com.case_api.repository.SpikeStatus;
+import com.case_api.solvedcase.SolvedCaseEntity;
+import com.case_api.solvedcase.SolvedCaseRepository;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -64,24 +67,58 @@ class RankControllerIT {
 	@Autowired
 	private SpikeFailedResultRepository spikeFailedResultRepository;
 
+	@Autowired
+	private SolvedCaseRepository solvedCaseRepository;
+
 	@MockitoBean
 	private LlmClient llmClient;
 
-	// Ranks an open spike that has usable solved_case cites and returns 200 with model_text.
+	// Ranks an open spike that has usable solved_case cites and returns 200 with checked model_text.
 	@Test
 	void ranksOpenSpike_withUsableSolvedCaseCites() throws Exception {
-		SpikeEntity open = spikeRepository.findByStatus(SpikeStatus.OPEN).stream()
-				.filter(s -> "GM-BCM-01".equals(s.getProductCode()))
-				.filter(s -> s.getWorkingOrders() != null && s.getWorkingOrders().contains("WO-BCM-20261124"))
+		SpikeEntity open = seededOpenSpike();
+		Long packetDocId = solvedCaseRepository.findByFilters(
+						null, null, null, "GM-BCM-01", null, null, null, null)
+				.stream()
+				.map(SolvedCaseEntity::getId)
 				.findFirst()
-				.orElseThrow(() -> new IllegalStateException("seed open icing spike missing"));
-		when(llmClient.generate(anyString())).thenReturn("1) probe / pin icing\n2) cold ambient");
+				.orElseThrow(() -> new IllegalStateException("seed solved_case cite missing"));
+		String modelReply = "1. **probe / pin icing**\n"
+				+ "   - **Matching Docs:** Doc " + packetDocId + "\n"
+				+ "   - **Reason:** Packet cites support icing.";
+		when(llmClient.generate(anyString())).thenReturn(modelReply);
 
 		mockMvc.perform(post("/apis/spikes/{id}/rankings", open.getId())
 						.contentType(MediaType.APPLICATION_JSON))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.status").value("ranked"))
-				.andExpect(jsonPath("$.model_text").value("1) probe / pin icing\n2) cold ambient"));
+				.andExpect(jsonPath("$.model_text").value(modelReply));
+
+		verify(llmClient, times(1)).generate(anyString());
+	}
+
+	// Returns 200 with the unknown reply when every ranked cause has Matching Docs none.
+	@Test
+	@Tag("TC-06")
+	@Tag("AC-03")
+	void returnsUnknown_whenEveryCauseHasMatchingDocsNone() throws Exception {
+		SpikeEntity open = seededOpenSpike();
+		String modelReply = """
+				1. **probe / pin icing**
+				   - **Matching Docs:** (None)
+				   - **Reason:** Wet day humidity.
+
+				2. **pin head rusting**
+				   - **Matching Docs:** (None)
+				   - **Reason:** No matching docs.""";
+		when(llmClient.generate(anyString())).thenReturn(modelReply);
+
+		mockMvc.perform(post("/apis/spikes/{id}/rankings", open.getId())
+						.contentType(MediaType.APPLICATION_JSON))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("ranked"))
+				.andExpect(jsonPath("$.model_text")
+						.value("unknown. Ask a senior field engineer to take the case."));
 
 		verify(llmClient, times(1)).generate(anyString());
 	}
@@ -165,5 +202,13 @@ class RankControllerIT {
 				.andExpect(jsonPath("$.message").value("The spike is not open."));
 
 		verify(llmClient, never()).generate(anyString());
+	}
+
+	private SpikeEntity seededOpenSpike() {
+		return spikeRepository.findByStatus(SpikeStatus.OPEN).stream()
+				.filter(s -> "GM-BCM-01".equals(s.getProductCode()))
+				.filter(s -> s.getWorkingOrders() != null && s.getWorkingOrders().contains("WO-BCM-20261124"))
+				.findFirst()
+				.orElseThrow(() -> new IllegalStateException("seed open icing spike missing"));
 	}
 }

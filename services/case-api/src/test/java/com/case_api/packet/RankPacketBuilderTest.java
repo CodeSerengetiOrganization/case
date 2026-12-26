@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
@@ -116,6 +117,7 @@ class RankPacketBuilderTest {
 		RankPacketBuildResult result = packetBuilder.build(42L);
 
 		assertTrue(result.usableSolvedCaseCites());
+		assertEquals(Set.of(101L, 202L), result.packetEvidenceIds());
 		String packet = result.packet();
 		assertTrue(packet.startsWith("You are a plant helper for C.A.S.E."));
 		assertTrue(packet.contains("## Open spike (status=open — no solved conclusion on this day)"));
@@ -266,11 +268,13 @@ class RankPacketBuilderTest {
 		when(labMesStandInReader.findHumidity(anyInt(), any(Instant.class), any(Instant.class)))
 				.thenReturn(List.of());
 
-		String packet = packetBuilder.build(42L).packet();
+		RankPacketBuildResult result = packetBuilder.build(42L);
+		String packet = result.packet();
 
 		assertTrue(packet.contains("Doc 101:"));
 		assertTrue(packet.contains("Doc 202:"));
 		assertTrue(packet.indexOf("Doc 101:") < packet.indexOf("Doc 202:"));
+		assertEquals(Set.of(101L, 202L), result.packetEvidenceIds());
 		assertFalse(packet.contains("SC-ICE-"));
 		assertFalse(packet.contains("SC-RUST-"));
 		assertFalse(packet.contains("Doc SC-"));
@@ -297,6 +301,7 @@ class RankPacketBuilderTest {
 		RankPacketBuildResult result = packetBuilder.build(50L);
 
 		assertFalse(result.usableSolvedCaseCites());
+		assertTrue(result.packetEvidenceIds().isEmpty());
 		assertTrue(result.packet().contains("- Racks include: \n"));
 		assertTrue(result.packet().contains("## Lookup — fixed solved_case cites"));
 		assertFalse(result.packet().contains("Doc "));

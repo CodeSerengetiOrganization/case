@@ -102,6 +102,12 @@ public class RankPacketBuilder {
 
 		List<SolvedCaseEntity> cites = loadCitesByProductCode(spike.getProductCode());
 		boolean usableSolvedCaseCites = !cites.isEmpty();
+		Set<Long> packetEvidenceIds = new LinkedHashSet<>();
+		for (SolvedCaseEntity cite : cites) {
+			if (cite.getId() != null) {
+				packetEvidenceIds.add(cite.getId());
+			}
+		}
 
 		String packet = preamble.trim()
 				+ "\n\n"
@@ -114,7 +120,7 @@ public class RankPacketBuilder {
 				+ formatCites(cites)
 				+ "\n"
 				+ formatTask(wo);
-		return new RankPacketBuildResult(packet, usableSolvedCaseCites);
+		return new RankPacketBuildResult(packet, usableSolvedCaseCites, packetEvidenceIds);
 	}
 
 	/**
