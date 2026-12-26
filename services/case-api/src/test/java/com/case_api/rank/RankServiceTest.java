@@ -239,4 +239,31 @@ class RankServiceTest {
 		assertTrue(candidates[1].contains("Matching Docs:** Doc 32"));
 		assertFalse(candidates[1].contains("Doc 999"));
 	}
+
+	// Drops #1 and promotes #2 when #1 cites a doc id that is too large for a long.
+	@Test
+	@Tag("TC-07")
+	@Tag("AC-04")
+	void rank_whenTopCauseCitesOversizedDocId_promotesNextCause() {
+		String modelReply = """
+				1. **probe / pin icing**
+				   - **Matching Docs:** Doc 99999999999999999999
+				   - **Reason:** Oversized fake cite.
+
+				2. **pin head rusting**
+				   - **Matching Docs:** Doc 32
+				   - **Reason:** Real cite.""";
+		String checkedReply = """
+				1. **pin head rusting**
+				   - **Matching Docs:** Doc 32
+				   - **Reason:** Real cite.""";
+		when(rankPacketBuilder.build(28L))
+				.thenReturn(new RankPacketBuildResult("packet-body", true, Set.of(32L)));
+		when(llmClient.generate("packet-body")).thenReturn(modelReply);
+
+		RankResponse response = rankService.rank(28L);
+
+		assertEquals("ranked", response.status());
+		assertEquals(checkedReply, response.modelText());
+	}
 }

@@ -74,9 +74,9 @@ public class RankService {
 			List<String> fakeDocs = new ArrayList<>();
 
 			while (matcher.find()) {
-				long id = Long.parseLong(matcher.group(1));
-				String docLabel = "Doc " + id;
-				if (packetEvidenceIds.contains(id)) {
+				String docId = matcher.group(1);
+				String docLabel = "Doc " + docId;
+				if (isPacketEvidenceId(docId, packetEvidenceIds)) {
 					validDocs.add(docLabel);
 				}
 				else {
@@ -111,6 +111,16 @@ public class RankService {
 		}
 
 		return String.join("\n\n", renumberKeptBlocks(keptBlocks));
+	}
+
+	/** The model can invent an id that is too large for a {@code long}. That id is a fake id. */
+	private static boolean isPacketEvidenceId(String docId, Set<Long> packetEvidenceIds) {
+		try {
+			return packetEvidenceIds.contains(Long.parseLong(docId));
+		}
+		catch (NumberFormatException ex) {
+			return false;
+		}
 	}
 
 	private List<String> renumberKeptBlocks(List<String> keptBlocks) {
